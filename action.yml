@@ -405,6 +405,43 @@ runs:
         # an npm cache into the consumer's Actions cache quota.
         package-manager-cache: 'false'
 
+    # Node 26, what `lts/*` resolves to since October 2026, links against libatomic.so.1,
+    # which minimal self-hosted images (the stock ARC runner image) do not ship. setup-node
+    # still succeeds, then every `npx`/`npm ci` exits 127 and a green suite reads as a
+    # broken run (MagmaMoose/mcp). Install the library only when the Node just provisioned
+    # cannot start for exactly that reason; any other failure is left for the run to report.
+    - name: Make the provisioned Node runnable
+      if: ${{ steps.node.outputs.needed == 'true' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        if out="$(node --version 2>&1)"; then
+          echo "node $out starts"
+          exit 0
+        fi
+        case "$out" in
+          *libatomic.so.1*) ;;
+          *) echo "::warning::provisioned node does not start: $out"; exit 0 ;;
+        esac
+        if ! command -v apt-get >/dev/null 2>&1; then
+          echo "::error::node needs libatomic.so.1 and this runner has no apt-get to install it"
+          exit 2
+        fi
+        sudo=""
+        if [ "$(id -u)" -ne 0 ]; then
+          if ! sudo -n true 2>/dev/null; then
+            echo "::error::node needs libatomic.so.1 but this runner has no root or passwordless sudo"
+            exit 2
+          fi
+          sudo="sudo -n"
+        fi
+        echo "node needs libatomic.so.1, which this runner image lacks: installing libatomic1"
+        # A failed index refresh must not stop the install: the package may already be indexed.
+        $sudo apt-get update -qq || echo "::warning::apt-get update failed; trying the install anyway"
+        $sudo env DEBIAN_FRONTEND=noninteractive \
+          apt-get install -y -qq --no-install-recommends libatomic1
+        echo "node $(node --version) starts"
+
     # Go, on the same terms as Node. `go test` fetches its own modules, but the `go`
     # binary is not on every self-hosted image, and without it a Go repo with a green
     # suite gets a shell `127` and a broken run. Only when `go` is absent, so a consumer's
