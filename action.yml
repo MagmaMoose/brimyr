@@ -428,9 +428,16 @@ runs:
           exit 2
         fi
         sudo=""
-        if [ "$(id -u)" -ne 0 ]; then sudo="sudo -n"; fi
+        if [ "$(id -u)" -ne 0 ]; then
+          if ! sudo -n true 2>/dev/null; then
+            echo "::error::node needs libatomic.so.1 but this runner has no root or passwordless sudo"
+            exit 2
+          fi
+          sudo="sudo -n"
+        fi
         echo "node needs libatomic.so.1, which this runner image lacks: installing libatomic1"
-        $sudo apt-get update -qq
+        # A failed index refresh must not stop the install: the package may already be indexed.
+        $sudo apt-get update -qq || echo "::warning::apt-get update failed; trying the install anyway"
         $sudo env DEBIAN_FRONTEND=noninteractive \
           apt-get install -y -qq --no-install-recommends libatomic1
         echo "node $(node --version) starts"
