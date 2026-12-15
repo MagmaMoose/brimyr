@@ -94,10 +94,11 @@ of them (forced intent is never downgraded to a skip).
   `setup-go` follows the same rule off the shallowest `go.mod`. Both checks run under
   `pipefail`: `find ... -print -quit | grep -q .`, never an early-exiting reader after a
   writer that is still going, or a SIGPIPE flips the condition.
-- **A provisioned Node that cannot start is still "provisioned".** Node 26 (`lts/*` since
-  2026-10) links libatomic.so.1; the stock ARC runner image lacks it, setup-node reports
-  success, and `npm ci` then exits 127 on every JS repo. `action.yml` runs `node --version`
-  after setup-node and installs `libatomic1` only on that exact load error.
+- **Node 26 needs libatomic.so.1 before setup-node runs.** Node 26 (`lts/*` since 2026-10)
+  links it; the stock ARC runner image lacks it. setup-node v7.1+ runs the Node it
+  provisions and fails the job on the load error, so a fix placed after setup-node never
+  runs. `action.yml` checks `ldconfig -p` first and installs `libatomic1` only on a Linux
+  runner that lacks it; where it cannot, it warns and leaves setup-node to report.
 - **A requirements file that pins EVERY requirement (`==`) and names every `[project]`
   dependency is the lock** when there is no `uv.lock` (a pinned docs file is not): `uv run --no-project --with-requirements <file> ... python -m pytest`, from the
   project directory, like the repo's own `pip install -r` job. dunmir's backend is why:
