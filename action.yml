@@ -394,6 +394,41 @@ runs:
         echo "needed=$needed" >> "$GITHUB_OUTPUT"
         echo "version_file=$version_file" >> "$GITHUB_OUTPUT"
 
+    # Node 26, what `lts/*` resolves to since October 2026, links against libatomic.so.1,
+    # which minimal self-hosted images (the stock ARC runner image) do not ship. setup-node
+    # runs the Node it provisions and fails the job when it cannot start, so the library
+    # has to be in place before setup-node runs. Install it only on a Linux runner that
+    # lacks it; anywhere it cannot be installed, warn and let setup-node report the result.
+    - name: Make the Node about to be provisioned runnable
+      if: ${{ steps.node.outputs.needed == 'true' && runner.os == 'Linux' }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        # Captured, not piped into `grep -q`: an early-exiting reader kills ldconfig with
+        # SIGPIPE under pipefail and the check reads as "missing".
+        libs="$(ldconfig -p 2>/dev/null || /sbin/ldconfig -p 2>/dev/null || true)"
+        case "$libs" in
+          "") echo "::warning::cannot list shared libraries (no ldconfig); provisioning Node as is"; exit 0 ;;
+          *libatomic.so.1*) echo "libatomic.so.1 is present"; exit 0 ;;
+        esac
+        if ! command -v apt-get >/dev/null 2>&1; then
+          echo "::warning::libatomic.so.1 is missing and this runner has no apt-get; Node 26 will not start"
+          exit 0
+        fi
+        sudo=""
+        if [ "$(id -u)" -ne 0 ]; then
+          if ! sudo -n true 2>/dev/null; then
+            echo "::warning::libatomic.so.1 is missing and this runner has no root or passwordless sudo; Node 26 will not start"
+            exit 0
+          fi
+          sudo="sudo -n"
+        fi
+        echo "libatomic.so.1 is missing from this runner image: installing libatomic1"
+        # A failed index refresh must not stop the install: the package may already be indexed.
+        $sudo apt-get update -qq || echo "::warning::apt-get update failed; trying the install anyway"
+        $sudo env DEBIAN_FRONTEND=noninteractive \
+          apt-get install -y -qq --no-install-recommends libatomic1
+
     - name: Provision Node
       if: ${{ steps.node.outputs.needed == 'true' }}
       uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -404,43 +439,6 @@ runs:
         # Off: brimyr runs `npm ci` itself, and setup-node's post step would otherwise save
         # an npm cache into the consumer's Actions cache quota.
         package-manager-cache: 'false'
-
-    # Node 26, what `lts/*` resolves to since October 2026, links against libatomic.so.1,
-    # which minimal self-hosted images (the stock ARC runner image) do not ship. setup-node
-    # still succeeds, then every `npx`/`npm ci` exits 127 and a green suite reads as a
-    # broken run (MagmaMoose/mcp). Install the library only when the Node just provisioned
-    # cannot start for exactly that reason; any other failure is left for the run to report.
-    - name: Make the provisioned Node runnable
-      if: ${{ steps.node.outputs.needed == 'true' }}
-      shell: bash
-      run: |
-        set -euo pipefail
-        if out="$(node --version 2>&1)"; then
-          echo "node $out starts"
-          exit 0
-        fi
-        case "$out" in
-          *libatomic.so.1*) ;;
-          *) echo "::warning::provisioned node does not start: $out"; exit 0 ;;
-        esac
-        if ! command -v apt-get >/dev/null 2>&1; then
-          echo "::error::node needs libatomic.so.1 and this runner has no apt-get to install it"
-          exit 2
-        fi
-        sudo=""
-        if [ "$(id -u)" -ne 0 ]; then
-          if ! sudo -n true 2>/dev/null; then
-            echo "::error::node needs libatomic.so.1 but this runner has no root or passwordless sudo"
-            exit 2
-          fi
-          sudo="sudo -n"
-        fi
-        echo "node needs libatomic.so.1, which this runner image lacks: installing libatomic1"
-        # A failed index refresh must not stop the install: the package may already be indexed.
-        $sudo apt-get update -qq || echo "::warning::apt-get update failed; trying the install anyway"
-        $sudo env DEBIAN_FRONTEND=noninteractive \
-          apt-get install -y -qq --no-install-recommends libatomic1
-        echo "node $(node --version) starts"
 
     # Go, on the same terms as Node. `go test` fetches its own modules, but the `go`
     # binary is not on every self-hosted image, and without it a Go repo with a green
