@@ -263,7 +263,7 @@ See [SonarQube](sonarqube.md#java-needs-sonarjavabinaries).
 runners the SDK is preinstalled. Elsewhere the summary and the log show a line like this:
 
 ```text
-HTML coverage report: skipped (reportgenerator not found — `dotnet tool install --global dotnet-reportgenerator-globaltool`)
+HTML coverage report: skipped (reportgenerator not found: `dotnet tool install --global dotnet-reportgenerator-globaltool`)
 ```
 
 Install ReportGenerator with the command in that line, after adding `actions/setup-dotnet`

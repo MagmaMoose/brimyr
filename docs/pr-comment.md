@@ -79,7 +79,7 @@ line.
 | Pre-existing (never blocking) | 214 |
 | Net-new by level | error=2, note=3, warning=11 |
 
-📋 Report-only — `quality_fail_on` is `none`, so findings are counted and shown but nothing blocks.
+📋 Report-only: `quality_fail_on` is `none`, so findings are counted and shown but nothing blocks.
 ```
 
 `Gate:` is `pass`, `fail`, `report-only` or `error`, and `Blocks on:` always names the
