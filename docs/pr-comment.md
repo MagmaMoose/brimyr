@@ -52,7 +52,8 @@ never executed: the only three things you need to know what to write a test for:
 
 A passing gate collapses to a single line under the same table (`✅ Patch coverage
 92.3% meets the 80.0% threshold.`), and a PR that changed nothing coverable says so
-(`✅ No changed executable lines to cover, vacuous pass.`).
+with a single passing line, saying there were no changed executable lines to cover
+and that the pass is vacuous.
 
 A **broken test run** replaces the table entirely with a blockquote saying the tests
 failed or produced no coverage and that this is a tool error, **not** 0% patch
@@ -78,8 +79,7 @@ line.
 | Pre-existing (never blocking) | 214 |
 | Net-new by level | error=2, note=3, warning=11 |
 
-📋 Report-only, `quality_fail_on` is `none`, so findings are counted and shown but
-nothing blocks.
+📋 Report-only — `quality_fail_on` is `none`, so findings are counted and shown but nothing blocks.
 ```
 
 `Gate:` is `pass`, `fail`, `report-only` or `error`, and `Blocks on:` always names the
@@ -259,11 +259,19 @@ is the symptom; this is the diagnosis:
 | `broker returned 403 (repo_not_allowed)` | The repo is not on the broker's allowlist. |
 | `broker returned 403 (app_not_installed)` | The Brimyr GitHub App is not installed on that repo. |
 | `broker returned 502 (mint_failed)` | GitHub refused the mint; check the App's private key and permissions. |
+| `broker returned 400 (invalid_json)` | The broker could not parse the request body. |
+| `broker returned 400 (missing_fields)` | The request left out a field the broker needs (`oidcToken`, `owner` or `repo`). |
+| `broker returned 400 (invalid_repository)` | The `owner` or `repo` value is malformed. |
+| `broker returned 503 (config_unavailable)` | The broker could not load its configuration. |
+| `broker returned 503 (jwks_unavailable)` | The broker could not load the keys it verifies the OIDC token against. |
+| `broker returned 404 (not_found)` or `405 (method_not_allowed)` | The `token_broker_url` points at the wrong path or method. Set it to the broker's base URL. |
+| `broker returned no token` | The broker answered without a token in its response. |
 | `broker unreachable (URLError)` | DNS, TLS, or the broker being down. The exception *class name* is deliberate, nothing request-derived is logged, because the OIDC token travels in that request. |
 
 Only that fixed vocabulary of broker error codes is ever echoed. A broker that
 decided to reflect the request back could otherwise put the OIDC token straight
-into your build log.
+into your build log. A code outside the list shows up as a bare status, such as
+`broker returned 500`.
 
 ## The broker is a separate deployable
 

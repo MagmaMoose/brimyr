@@ -63,6 +63,7 @@ Key flags beyond the shared options:
 | `--sonar-arg` | none | Extra raw `sonar-scanner` arg, e.g. `-Dsonar.foo=bar` (repeatable). |
 | `--html-report` | none | Directory for a browsable HTML coverage report. Needs ReportGenerator; never affects the gate. |
 | `--test-timeout` | `3600` | Kill the test run after N seconds. A timeout is a broken run (exit 2). `0` waits forever. |
+| `--no-provision` | off | Skip installing the repo's test dependencies before the run. By default Brimyr installs them with the repo's own manager (`uv` / `poetry` / `npm`). Pass this when your job installs them itself. Also accepted by `brimyr local`. |
 
 ### PR comment flags
 
@@ -128,7 +129,7 @@ brimyr lint --counts chargate-reports/counts.json \
 | `--counts` | none | Chargate's `filter-sarif --counts-json` output. The gate's only input. Required unless `--scan-broken` says there is nothing worth reading. |
 | `--findings` | none | Chargate's `filter-sarif --out` net-new SARIF. Read only to list findings in the summary; a result count that contradicts `--counts` is a hard error (exit `2`). |
 | `--fail-on` | `none` | SARIF level at or above which a net-new finding blocks: `none` (report only), `note`, `warning`, `error`, `any`. |
-| `--no-gate` | off | Always exit `0` (report only). |
+| `--no-gate` | off | Findings never block, so a run with findings exits `0`. It does **not** suppress exit `2`: an input the gate cannot read is still a tool error. |
 | `--scan-note` | none | Linters the scan could not run, stated in the summary next to the count. A completed scan is not necessarily a full one. Never blocks. |
 | `--scan-broken` | off | The quality scan did not complete. Skips every read and reports a tool error (exit `2`) : the counts file a failed scan leaves behind is a row of zeros, which is what a clean PR looks like. |
 | `--json-out` | none | Write the quality summary as JSON here. |

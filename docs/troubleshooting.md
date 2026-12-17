@@ -259,14 +259,15 @@ See [SonarQube](sonarqube.md#java-needs-sonarjavabinaries).
 
 ## No HTML report artifact appeared
 
-`html_report` needs ReportGenerator, which needs the .NET runtime. On GitHub-hosted runners
-the SDK is preinstalled. Elsewhere you'll see:
+`html_report` needs the ReportGenerator tool, which needs the .NET runtime. On GitHub-hosted
+runners the SDK is preinstalled. Elsewhere the summary and the log show a line like this:
 
 ```text
-::warning::html_report needs the .NET runtime, add actions/setup-dotnet
+HTML coverage report: skipped (reportgenerator not found — `dotnet tool install --global dotnet-reportgenerator-globaltool`)
 ```
 
-Add `actions/setup-dotnet` before the Brimyr step. The gate is unaffected either way.
+Install ReportGenerator with the command in that line, after adding `actions/setup-dotnet`
+before the Brimyr step. The gate is unaffected either way.
 
 ## The PR comment isn't posted
 

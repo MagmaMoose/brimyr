@@ -90,8 +90,9 @@ it run the tests:
     checkout: 'false'
 ```
 
-Format is inferred from the extension (`.xml` → Cobertura, `.info`/`.lcov` → lcov);
-append `:lcov` / `:cobertura` to force it.
+Format is inferred from the extension: `.info` and `.lcov` are lcov, and `.xml` is read by
+its root element, so Cobertura and JaCoCo both work. Append `:lcov`, `:cobertura` or
+`:jacoco` to force one.
 
 ## SonarQube
 
