@@ -37,7 +37,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from fnmatch import fnmatch
 from pathlib import Path
-from typing import Literal
+from typing import Final, Literal
 
 from brimyr import git as bgit
 
@@ -247,12 +247,20 @@ def base_tree(base_rev: str, rest: Sequence[Change], repo: str | Path) -> Iterat
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(aside / path), str(destination))
         shutil.rmtree(aside, ignore_errors=True)
-        if previous is not None:
-            signal.signal(signal.SIGTERM, previous)
+        if previous is not _NOT_INSTALLED:
+            # None means the old handler was set outside Python: the default is the closest.
+            signal.signal(signal.SIGTERM, signal.SIG_DFL if previous is None else previous)
 
 
-def _raise_on_sigterm() -> signal.Handlers | Callable[..., object] | int | None:
-    """Make SIGTERM raise SystemExit while the tree is swapped; the old handler, or None.
+#: What ``_raise_on_sigterm`` returns when it could not install its handler.
+_NOT_INSTALLED: Final = object()
+
+
+def _raise_on_sigterm() -> signal.Handlers | Callable[..., object] | int | object | None:
+    """Make SIGTERM raise SystemExit while the tree is swapped; the old handler.
+
+    The old handler is None when it was set outside Python, and ``_NOT_INSTALLED`` when this
+    thread may not set one.
 
     Only the main thread may set a handler; elsewhere the caller owns its signals.
     """
@@ -263,7 +271,7 @@ def _raise_on_sigterm() -> signal.Handlers | Callable[..., object] | int | None:
     try:
         return signal.signal(signal.SIGTERM, _exit)
     except ValueError:
-        return None
+        return _NOT_INSTALLED
 
 
 def _tail(text: str) -> str:
