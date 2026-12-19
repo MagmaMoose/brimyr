@@ -19,6 +19,10 @@ Non-blocking alongside: total coverage, and a SonarQube analysis when `sonar_url
 @.claude/QUICK_START.md
 @.claude/COMMON_MISTAKES.md
 
+**Fail before, pass after** — `brimyr prove` runs a fix's new tests on the head, then
+with the rest of the change swapped back to the merge-base in the working tree; they must
+pass, then fail (`prove.py`, ADR 0005).
+
 **Exit codes:** `0` pass · `1` below threshold / blocking findings · `2` broken run /
 setup / usage error.
 

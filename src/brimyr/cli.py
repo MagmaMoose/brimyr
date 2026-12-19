@@ -39,6 +39,7 @@ from typing import Any
 from brimyr import __version__, broker_client, html_report, sonar_dotnet
 from brimyr import git as bgit
 from brimyr import github_comment as comment_mod
+from brimyr import prove as prove_mod
 from brimyr import report as report_mod
 from brimyr import sonar as sonar_mod
 from brimyr.coverage.diff import DiffIndex
@@ -1183,6 +1184,32 @@ def cmd_local(args: argparse.Namespace) -> int:
     return _run_flow(args, Mode.PR)
 
 
+def cmd_prove(args: argparse.Namespace) -> int:
+    """Fail before, pass after (:mod:`brimyr.prove`). ``1`` is a verdict, ``2`` a setup error."""
+    if not args.select.strip():
+        return _fail("--select needs the command that runs some test files")
+    try:
+        result = prove_mod.prove(
+            base=args.base,
+            head=args.head,
+            repo=args.repo,
+            select=args.select,
+            globs=tuple(args.test_glob or prove_mod.DEFAULT_TEST_GLOBS),
+            exclude=tuple(args.exclude or ()),
+            merge_base=not args.no_merge_base,
+            timeout=args.timeout,
+        )
+    except bgit.GitError as exc:
+        return _fail(str(exc))
+    if args.json_out:
+        _write_json(args.json_out, result.to_dict(), "proof")
+    summary = prove_mod.render(result)
+    report_mod.append_step_summary(summary)
+    if not args.quiet:
+        print(summary)
+    return result.exit_code
+
+
 def cmd_version(_args: argparse.Namespace) -> int:
     print(__version__)
     return 0
@@ -1522,6 +1549,51 @@ def build_parser() -> argparse.ArgumentParser:
     lint.add_argument("--quiet", action="store_true", help="Suppress the human summary.")
     _add_comment_args(lint)
     lint.set_defaults(func=cmd_lint)
+
+    prove = sub.add_parser(
+        "prove",
+        help="Fail before, pass after: a fix's new tests must fail without the fix.",
+        description=(
+            "Run the diff's new and changed test files on the head (they must pass), then "
+            "with every other change taken back to the merge-base (they must fail). The "
+            "working tree must hold the head's content. Runs no coverage."
+        ),
+    )
+    prove.add_argument("--base", required=True, help="Base ref/SHA (PR target).")
+    prove.add_argument("--head", default="HEAD", help="Head ref/SHA (default: HEAD).")
+    prove.add_argument("--repo", default=".", help="Path to the git repository (default: .).")
+    prove.add_argument(
+        "--select",
+        required=True,
+        metavar="COMMAND",
+        help=(
+            "Shell command that runs only some test files; {files} stands for them, else "
+            "they are appended. E.g. 'uv run pytest -q {files}'."
+        ),
+    )
+    prove.add_argument(
+        "--test-glob",
+        action="append",
+        metavar="GLOB",
+        help="What counts as a test file (repeatable; default: common conventions).",
+    )
+    prove.add_argument(
+        "--exclude",
+        action="append",
+        metavar="GLOB",
+        help="Changed files to leave out entirely (repeatable).",
+    )
+    prove.add_argument(
+        "--no-merge-base",
+        action="store_true",
+        help="Diff base..head directly instead of merge-base(base, head)..head.",
+    )
+    prove.add_argument(
+        "--timeout", type=float, default=1800, help="Seconds for both runs together."
+    )
+    prove.add_argument("--json-out", help="Write the proof as JSON here.")
+    prove.add_argument("--quiet", action="store_true", help="Suppress the human summary.")
+    prove.set_defaults(func=cmd_prove)
 
     version = sub.add_parser("version", help="Print the brimyr version.")
     version.set_defaults(func=cmd_version)

@@ -8,7 +8,7 @@ run / setup / usage error, a quality input the gate could not evaluate, or a qua
 scan that did not complete. A run that does both halves exits with the worse of the two.
 
 ```sh
-brimyr <coverage | ci | local | lint | version> [options]
+brimyr <coverage | ci | local | lint | prove | version> [options]
 ```
 
 ## `brimyr coverage`
@@ -151,6 +151,38 @@ of running the halves separately.
 Exit codes are the coverage gate's: `0` pass · `1` blocking net-new findings · `2` an
 input it could not read, a `schema_version` it does not recognise, counts that contradict
 themselves, or `--scan-broken`. A gate that cannot evaluate its input never goes green.
+
+## `brimyr prove`
+
+Fail before, pass after: proof that a fix's tests catch the bug it fixes. Patch coverage
+cannot tell, because a fix's lines are covered whether or not its test would have failed
+before it. `prove` runs the diff's new and changed test files twice in the same checkout:
+on the head (they must pass), then with every other change taken back to the merge-base
+(they must fail). Files are swapped in the working tree and put back afterwards, so the
+repository's installed dependencies serve both runs. The working tree must hold the head.
+
+```sh
+brimyr prove --base "$BASE" --select 'uv run pytest -q {files}' --json-out proof.json
+```
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--base` | (required) | Base ref/SHA (PR target). |
+| `--head` | `HEAD` | Head ref/SHA. |
+| `--repo` | `.` | Path to the git repository. |
+| `--select` | (required) | Shell command that runs only some test files. `{files}` stands for them, quoted; without it they are appended. |
+| `--test-glob` | common conventions | What counts as a test file (`tests/**`, `test_*.py`, `*_test.go`, `*.test.*`, `*.spec.*`, `*Test.java`, `*Tests.cs`...). Repeatable. |
+| `--exclude` | none | Changed files to leave out entirely. Repeatable. |
+| `--no-merge-base` | off | Diff `base..head` directly. |
+| `--timeout` | `1800` | Seconds for both runs together. |
+| `--json-out` | none | Write the proof as JSON. |
+| `--quiet` | off | Suppress the human summary. |
+
+Exit codes: `0` proven, or nothing to prove (only tests changed, or nothing at all) ·
+`1` not proven (no test changed, the tests fail on the head, or they pass without the
+change) · `2` a setup error (git, a bad ref, a shallow clone). It is meant for fixes: a
+feature's tests usually fail on the base just because what they test is not there yet, and
+a refactor's should pass on both, so run it where the pull request says it fixes something.
 
 ## `brimyr version`
 
