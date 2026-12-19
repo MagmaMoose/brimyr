@@ -24,6 +24,10 @@ the subject, not the tool. One CLI, two surfaces: `action.yml` and
    `quality_fail_on` defaults to `none`, so report-only until it names a SARIF level
    (`note`/`warning`/`error`/`any`); `.claude/SUBSYSTEMS.md` before you touch it.
 
+**Fail before, pass after** — `brimyr prove` runs a fix's new tests on the head, then
+with the rest of the change swapped back to the merge-base in the working tree; they must
+pass, then fail (`prove.py`, ADR 0005).
+
 **Exit codes:** `0` pass · `1` below threshold / blocking findings · `2` broken run /
 setup / usage error.
 

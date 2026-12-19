@@ -1,5 +1,5 @@
 {
-  "generated": "2026-10-28",
+  "generated": "2026-12-19",
   "summary": "Brimyr is a patch-coverage gate. It detects a repo's ecosystem (Python / JS-TS / .NET / Java / Go / shell, at the root or, when the root has none, in sub-projects), runs that ecosystem's test command with coverage on, and gates a PR only on the coverage of the lines the diff added \u2014 pre-existing uncovered code never blocks. A pure, stdlib-only core under src/brimyr/coverage/ does the arithmetic (diff parsing, report parsing, intersection); thin side-effecting edges (git.py, runner.py, sonar.py, github_comment.py, broker_client.py) shell out or hit the network and inject their runners. One `brimyr` CLI backs three surfaces: a composite action, a reusable workflow, and a pre-commit pre-push hook. It also posts ONE consolidated PR comment, optionally authored by Brimyr[bot] via the token broker in broker/ \u2014 a separate AWS Lambda deployable that nothing in src/brimyr imports. A second half gates net-new QUALITY findings: brimyr does not lint, it calls magmamoose/chargate (`chargate filter-sarif`) across a process boundary and gates on the counts JSON that comes back (quality.py, `brimyr lint`, and `brimyr ci --quality-counts` which folds the verdict into the one summary and the one PR comment). Report-only until fail_on says otherwise.",
   "entrypoints": [
     "src/brimyr/cli.py:main",
@@ -15,7 +15,7 @@
   "modules": {
     "cli": {
       "path": "src/brimyr/cli.py",
-      "purpose": "argparse dispatch (coverage | ci | local | lint | version) plus _run_flow \u2014 the single pipeline every surface executes: collect coverage -> compute the diff -> patch coverage -> gate -> summary/outputs -> optional PR comment. Also the ONLY reader of chargate's quality files: _resolve_quality loads them and quality.py decides, so the quality module itself stays pure.",
+      "purpose": "argparse dispatch (coverage | ci | local | lint | prove | version) plus _run_flow \u2014 the single pipeline every surface executes: collect coverage -> compute the diff -> patch coverage -> gate -> summary/outputs -> optional PR comment. Also the ONLY reader of chargate's quality files: _resolve_quality loads them and quality.py decides, so the quality module itself stays pure.",
       "exports": [
         "main",
         "build_parser",
@@ -477,6 +477,19 @@
         "github_comment",
         "broker_client",
         "quality"
+      ]
+    },
+    "prove": {
+      "path": "src/brimyr/prove.py",
+      "purpose": "Fail before, pass after: runs the diff's new and changed test files on the head (must pass), then with every other change swapped back to the merge-base in the working tree (must fail), and puts every file back. The index is never touched. Exit 1 is a verdict, 2 a git/setup error.",
+      "exports": [
+        "prove",
+        "ProofResult",
+        "render",
+        "DEFAULT_TEST_GLOBS"
+      ],
+      "depends_on": [
+        "git"
       ]
     }
   },
