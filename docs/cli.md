@@ -174,7 +174,7 @@ brimyr prove --base "$BASE" --select 'uv run pytest -q {files}' --json-out proof
 | `--test-glob` | common conventions | What counts as a test file (`tests/**`, `test_*.py`, `*_test.go`, `*.test.*`, `*.spec.*`, `*Test.java`, `*Tests.cs`...). Repeatable. |
 | `--exclude` | none | Changed files to leave out entirely. Repeatable. |
 | `--no-merge-base` | off | Diff `base..head` directly. |
-| `--timeout` | `1800` | Seconds for both runs together. |
+| `--timeout` | `1800` | Seconds for both runs together, half each. A run that hits its half is not proof, so a suite that needs longer than that reports not proven. |
 | `--json-out` | none | Write the proof as JSON. |
 | `--quiet` | off | Suppress the human summary. |
 
