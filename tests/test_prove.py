@@ -201,3 +201,52 @@ def test_the_swap_turns_sigterm_into_an_exit_and_puts_the_handler_back(repo: Pat
         signal.raise_signal(signal.SIGTERM)
     assert (repo / "app.txt").read_text() == "fixed\n", "the tree is back after the signal"
     assert signal.getsignal(signal.SIGTERM) is before
+
+
+def test_a_handler_set_outside_python_comes_back_as_the_default(
+    repo: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import signal
+
+    _commit(repo, {"app.txt": "fixed\n"})
+    real = signal.signal
+    calls: list[object] = []
+
+    def fake(signum: int, handler: object) -> object:
+        calls.append(handler)
+        if len(calls) == 1:
+            real(signum, handler)  # type: ignore[arg-type]
+            return None  # the old handler was not set from Python
+        return real(signum, handler)  # type: ignore[arg-type]
+
+    before = signal.getsignal(signal.SIGTERM)
+    monkeypatch.setattr(P.signal, "signal", fake)
+    try:
+        with P.base_tree("main", [P.Change("M", "app.txt")], repo):
+            pass
+        assert calls[-1] is signal.SIG_DFL, "the default goes back, not our handler"
+    finally:
+        real(signal.SIGTERM, before)
+
+
+def test_no_handler_off_the_main_thread_and_nothing_to_restore(repo: Path) -> None:
+    import signal
+    import threading
+
+    _commit(repo, {"app.txt": "fixed\n"})
+    before = signal.getsignal(signal.SIGTERM)
+    errors: list[BaseException] = []
+
+    def swap() -> None:
+        try:
+            with P.base_tree("main", [P.Change("M", "app.txt")], repo):
+                assert (repo / "app.txt").read_text() == "broken\n"
+        except BaseException as error:
+            errors.append(error)
+
+    thread = threading.Thread(target=swap)
+    thread.start()
+    thread.join()
+    assert not errors
+    assert signal.getsignal(signal.SIGTERM) is before
+    assert (repo / "app.txt").read_text() == "fixed\n"
