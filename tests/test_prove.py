@@ -178,3 +178,26 @@ def test_the_summary_shows_the_failing_run() -> None:
     result = P.ProofResult("not_proven", "they also pass", ("t.py",), ("a.py",), (run,))
     text = P.render(result)
     assert text.startswith("❌") and "without the change exited 0" in text and "1 passed" in text
+
+
+def test_a_base_run_that_never_finished_is_not_proof(repo: Path) -> None:
+    _commit(repo, {"app.txt": "fixed\n", "tests/check.sh": "grep -q fixed app.txt || exit 127\n"})
+    missing = P.prove(base="main", repo=repo, select="sh {files}")
+    assert missing.outcome == "not_proven" and "did not finish (exit 127)" in missing.reason
+
+    _commit(repo, {"tests/check.sh": "grep -q fixed app.txt || sleep 5\n"})
+    slow = P.prove(base="main", repo=repo, select="sh {files}", timeout=2)
+    assert slow.outcome == "not_proven" and "exit 124" in slow.reason
+    assert (repo / "app.txt").read_text() == "fixed\n"
+
+
+def test_the_swap_turns_sigterm_into_an_exit_and_puts_the_handler_back(repo: Path) -> None:
+    import signal
+
+    _commit(repo, {"app.txt": "fixed\n"})
+    before = signal.getsignal(signal.SIGTERM)
+    with pytest.raises(SystemExit), P.base_tree("main", [P.Change("M", "app.txt")], repo):
+        assert (repo / "app.txt").read_text() == "broken\n"
+        signal.raise_signal(signal.SIGTERM)
+    assert (repo / "app.txt").read_text() == "fixed\n", "the tree is back after the signal"
+    assert signal.getsignal(signal.SIGTERM) is before

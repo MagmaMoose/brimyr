@@ -28,10 +28,11 @@ from __future__ import annotations
 import os
 import shlex
 import shutil
+import signal
 import subprocess  # nosec B404 - runs git and the repository's own test command on purpose
 import tempfile
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from fnmatch import fnmatch
@@ -62,6 +63,11 @@ DEFAULT_TEST_GLOBS: tuple[str, ...] = (
     "**/*Test.cs",
     "**/*.bats",
 )
+
+#: Exits that say the tests never ran to a verdict, not that they failed: a timeout (124),
+#: a command that could not run (126, 127) or a signal (128 + n). A base run ending this way
+#: proves nothing, so it never counts as "fails without the change".
+INCONCLUSIVE = frozenset({124, 126, 127, *range(129, 160)})
 
 #: How much of a command's output is kept, from the end.
 OUTPUT_TAIL_CHARS = 4000
@@ -212,6 +218,10 @@ def base_tree(base_rev: str, rest: Sequence[Change], repo: str | Path) -> Iterat
     aside = Path(tempfile.mkdtemp(prefix="brimyr-prove-"))
     moved: list[str] = []
     written: list[str] = []
+    # A CI cancel or a job timeout sends SIGTERM, which skips `finally` unless it is turned
+    # into an exception. Without this, a cancelled run would leave the checkout at the
+    # merge-base with the real files in a temp directory.
+    previous = _raise_on_sigterm()
     try:
         for change in rest:
             current = root / change.path
@@ -237,6 +247,23 @@ def base_tree(base_rev: str, rest: Sequence[Change], repo: str | Path) -> Iterat
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(aside / path), str(destination))
         shutil.rmtree(aside, ignore_errors=True)
+        if previous is not None:
+            signal.signal(signal.SIGTERM, previous)
+
+
+def _raise_on_sigterm() -> signal.Handlers | Callable[..., object] | int | None:
+    """Make SIGTERM raise SystemExit while the tree is swapped; the old handler, or None.
+
+    Only the main thread may set a handler; elsewhere the caller owns its signals.
+    """
+
+    def _exit(signum: int, _frame: object) -> None:
+        raise SystemExit(128 + signum)
+
+    try:
+        return signal.signal(signal.SIGTERM, _exit)
+    except ValueError:
+        return None
 
 
 def _tail(text: str) -> str:
@@ -247,9 +274,11 @@ def _tail(text: str) -> str:
 def _run(command: str, where: Literal["head", "base"], repo: str | Path, timeout: float) -> Run:
     started = time.monotonic()
     try:
-        proc = subprocess.run(  # nosec B602 - the repository's own test command, by design
-            command,
-            shell=True,
+        # The repository's own test command, run by `sh -c` with an argv list: the shell is
+        # the point (a `--select` template is a shell command), and no shell sits in front of
+        # this process's own arguments.
+        proc = subprocess.run(  # nosec B603 - fixed /bin/sh argv; the command is the repo's own
+            ["/bin/sh", "-c", command],
             cwd=str(repo),
             capture_output=True,
             text=True,
@@ -296,8 +325,9 @@ def prove(
             changed=names,
         )
     command = select_command(select, tests)
-    deadline = time.monotonic() + timeout
-    on_head = _run(command, "head", repo, timeout)
+    # Half the budget each: a slow head run must not starve the base run into a timeout,
+    # because a run that did not finish shows nothing either way.
+    on_head = _run(command, "head", repo, timeout / 2)
     if not on_head.passed:
         return ProofResult(
             "not_proven",
@@ -307,8 +337,17 @@ def prove(
             (on_head,),
         )
     with base_tree(base_rev, rest, repo):
-        on_base = _run(command, "base", repo, max(deadline - time.monotonic(), 1.0))
+        on_base = _run(command, "base", repo, timeout / 2)
     runs = (on_head, on_base)
+    if on_base.returncode in INCONCLUSIVE or on_base.returncode < 0:
+        return ProofResult(
+            "not_proven",
+            f"the run without the change did not finish (exit {on_base.returncode}), so it "
+            "shows nothing",
+            tuple(tests),
+            names,
+            runs,
+        )
     if on_base.passed:
         return ProofResult(
             "not_proven",
