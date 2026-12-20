@@ -3,8 +3,8 @@
 <!-- sources: src/brimyr/quality.py, src/brimyr/cli.py, src/brimyr/report.py, action.yml -->
 
 Coverage is half of quality assurance. The other half is **the findings a linter reports
-on the lines this PR changed**: and Brimyr gates on those the same way it gates on
-coverage: net-new only, pre-existing never blocks.
+on the lines this PR changed**, and Brimyr gates on those the same way it gates on
+coverage: [net-new](glossary.md#net-new) only, pre-existing never blocks.
 
 ```yaml
       - uses: magmamoose/brimyr@v1
@@ -12,21 +12,14 @@ coverage: net-new only, pre-existing never blocks.
           quality: 'true'
 ```
 
-That runs [Chargate](https://github.com/MagmaMoose/chargate) as a nested step,
+That runs [Chargate](integrations/chargate.md) as a nested step,
 MegaLinter's quality linters, then net-new classification against the PR diff, and folds
 its verdict into the same job summary and the same PR comment as coverage.
 **Report-only by default**; see [Start report-only](#start-report-only).
 
-`action.yml` pins `magmamoose/chargate@753df5673aa274e87596c0b88159dc4b0cce33d1`
-(v2.11.71), which carries the curated `quality` flavor added in v2.11.26, so
-`quality: 'true'` is usable.
-
-!!! note "If you pin Brimyr below v1.9.1, leave `quality` off"
-    v1.9.0 shipped this feature against `chargate@a852f9c` (v2.11.25), which predates the
-    flavor by seventeen seconds of release timing. On that pin the nested step fails, the
-    counts file is never written, and Brimyr exits `2` with `quality_gate_result` set to
-    `error` : the boundary working as designed, since a gate that cannot evaluate must not
-    go green. It is inert rather than dangerous, but it is a red X on every PR.
+`action.yml` pins Chargate by commit SHA, at a release that carries the curated
+`quality` flavor, so `quality: 'true'` works on any current Brimyr. If you pin an old
+Brimyr, check [Versions and upgrades](versions.md#quality-needs-v191-or-later) first.
 
 ## The boundary is the subject, not the tool
 

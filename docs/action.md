@@ -33,44 +33,16 @@ code, which is the worse of the two.
 
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
-| `ecosystem` | string | *(auto-detect)* | Force one or more of `python`, `javascript` (jest), `vitest`, `node-test`, `dotnet`, `java`, `go`, `shell`, comma-separated. Each named ecosystem runs its own test command and the reports are merged, so `dotnet,shell` gates both halves of a repo whose scanners are bash. A forced ecosystem runs at the repo root; auto-detection also finds [projects in subdirectories](index.md#projects-in-subdirectories) when the root has none. |
+| `ecosystem` | string | *(auto-detect)* | Force one or more of `python`, `javascript` (jest), `vitest`, `node-test`, `dotnet`, `java`, `go`, `shell`, comma-separated. Each named ecosystem runs its own test command and the reports are merged, so `dotnet,shell` gates both halves of a repo whose scanners are bash. A forced ecosystem runs at the repo root; auto-detection also finds [projects in subdirectories](ecosystems.md#projects-in-subdirectories) when the root has none. |
 | `test_command` | string | *(detected)* | Replace the detected test command with a shell command string. |
-| `provision` | bool | `true` | Install the repo's test dependencies first, with the repo's own dependency manager (`uv run` / `poetry run` / `npm ci`), so a detected suite can actually be launched. See [Dependency provisioning](#dependency-provisioning). Ignored when `test_command` is set. |
+| `provision` | bool | `true` | Install the repo's test dependencies first, with the repo's own dependency manager (`uv run` / `poetry run` / `npm ci`), so a detected suite can actually be launched. See [Dependency provisioning](provisioning.md). Ignored when `test_command` is set. |
 | `coverage_file` | string | *(empty)* | Ingest pre-made reports as `path[:format]`, comma-separated, and skip the test run. **Globs are expanded**, which is how you name `dotnet test`'s per-project `TestResults/*/coverage.cobertura.xml`. A pattern matching nothing is an error, not an empty result. Format is sniffed when you leave it off. |
 | `test_timeout` | int | `3600` | Kill the test run after N seconds. A timeout is a **broken run** (exit 2), never 0% coverage. `0` waits indefinitely. |
 
 ### Dependency provisioning
 
-Brimyr runs your tests on the runner, so something has to install them. By default
-Brimyr does it, using whatever the repo already declares:
-
-| Repo shape | What runs |
-| --- | --- |
-| `uv.lock`, or a `[project]` / `[tool.uv]` table | `uv run --with pytest-cov <test command>`, plus `--extra` for any `test`, `tests`, `testing` or `dev` extra and `--group` for any `test`, `tests` or `testing` group the project defines |
-| a `[project]` table with no `uv.lock`, and a `requirements*.txt` that pins **every** requirement with `==` and names every dependency the project declares | the requirements file is the lock: `uv run --no-project --with pytest-cov --with pip --with-requirements <file> python -m <test command>`, from the project directory, as a `pip install -r` job would run it (`--with-editable .` too for a `src/` layout) |
-| `requirements*.txt` and nothing else | the same requirements environment |
-| Poetry 1.x (`[tool.poetry]`, no `[project]`) | `poetry install`, then `poetry run <test command>` |
-| `package.json` with no `node_modules` | `npm ci` (falling back to `npm install`), then the detected command |
-| a vitest suite with no coverage provider declared | `@vitest/coverage-v8` installed with `--no-save` at vitest's own installed version, since `vitest run --coverage` writes nothing without one |
-| No `node` on PATH, and a `package.json` (at the root or in a subdirectory) or a `.bats` file | `actions/setup-node` installs Node first: the version in `.nvmrc` or `.node-version`, otherwise the current LTS. A runner that already has Node keeps its own. |
-| No `go` on PATH, and a `go.mod` (at the root or in a subdirectory) | `actions/setup-go` installs the version the shallowest `go.mod` asks for. A runner that already has Go keeps its own. |
-| Maven, .NET, Go | nothing else: `mvn`, `dotnet test` and `go test` restore their own |
-| A bats suite with no `bats` on PATH | `npx --yes bats ...` |
-| A bats suite with `kcov` on PATH | the run is wrapped in `kcov`, writing Cobertura under `coverage/kcov/`. kcov is used when present and [never installed](shell.md). |
-
-`pytest-cov` is injected because it is Brimyr's requirement, not yours: a repo can have
-a complete pytest setup and still fail `pytest --cov` on an unrecognised argument. It is
-added to the run, never to your lockfile. A plugin your pytest configuration names but
-nothing declares is injected the same way: `asyncio_mode` without `pytest-asyncio`
-otherwise fails every `async def` test. A plugin you do declare keeps your version.
-
-Nothing is installed into the job's own interpreter. Provisioning declines, and says why
-on stderr, whenever the repo shows no shape it can act on or the tool that owns it is
-missing. The run then proceeds exactly as before.
-
-Set `provision: 'false'` when the job installs dependencies itself. Setting
-`test_command` disables it too: an explicit command is your contract, so its setup is
-yours as well.
+What `provision` installs for each repository shape, and when it declines, is on its own
+page: [Dependency provisioning](provisioning.md).
 
 ## PR comment
 
@@ -106,12 +78,11 @@ Everything here is non-blocking. See [SonarQube](sonarqube.md).
 
 ## Quality findings
 
-Coverage is half of quality assurance. Set `quality: true` and the action runs
-[Chargate](https://github.com/MagmaMoose/chargate) as a nested step, MegaLinter's
-quality linters → SARIF → net-new classification against this PR's diff, then
-decides pass/fail on `quality_fail_on` and folds the verdict into the same job summary
-and the same PR comment as coverage. Chargate reports, Brimyr gates. Needs Docker on
-the runner.
+Set `quality: 'true'` and the action runs [Chargate](integrations/chargate.md) as a
+nested step: MegaLinter's quality linters produce SARIF, and Chargate classifies each
+finding as [net-new](glossary.md#net-new) or pre-existing against this PR's diff. Brimyr
+then decides pass or fail on `quality_fail_on` and folds the verdict into the same job
+summary and PR comment as coverage. Needs Docker on the runner.
 
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -120,47 +91,12 @@ the runner.
 | `quality_linters` | string | *(empty)* | Comma-separated MegaLinter linter keys to run instead of Chargate's curated `quality` set (`GO_GOLANGCI_LINT`, `JAVASCRIPT_ES`, `JAVA_PMD`, `PYTHON_RUFF`, `TYPESCRIPT_ES`). A linter that emits no SARIF is invisible to the gate, and Chargate skips it by name with a reason rather than running it for nothing. |
 | `quality_json_artifact_name` | string | `brimyr-quality` | Artifact name for the quality JSON summary. Uploaded when `quality` is on and `emit_json_artifact` is `true`. |
 
-The threshold speaks SARIF **levels** and not Chargate's severity bands. Chargate gates
-on per-result verdicts, where a missing `security-severity` falls back to the level, so
-its bands work. Brimyr reads only the counts document, whose `per_severity_*` maps are
-populated solely from a real `security-severity`, a property quality linters essentially
-never emit, so a band-valued threshold read off it would match nothing on every PR. It
-defaults to `none` for the same reason a first PR should not go red with hundreds of
-findings: measure a release cycle, then pick a level.
-
-The nested step is `magmamoose/chargate`, pinned by SHA and bumped by Dependabot like
-every other action here. It runs with `fail_on: none` and `continue-on-error: true`, so
-Chargate never sets this job's exit code and a Docker or MegaLinter failure can't take
-the coverage gate down with it. That is not a silent pass: the action branches on that
-step's `outcome`, and on anything other than `success` it passes `--quality-scan-broken`,
-which reads no file at all and reports a scan that did not complete, exit `2`, and
-`quality_gate_result` `error`.
-
-It goes by the outcome rather than by the file because the file settles nothing.
-`chargate ci` writes its counts JSON *before* it decides whether the scan produced any
-runs, so a failed scan can leave a well-formed row of zeros behind, which is precisely
-what a clean pull request looks like.
-
-The verdict is folded into the coverage summary and the coverage comment, and the job's
-exit code becomes the worse of the two halves on the `0` < `1` < `2` scale, clean
-coverage does not launder a blocking quality finding. In `baseline` mode neither half
-gates.
-
-!!! note "An exit-`0` scan is not proof of a complete one"
-    Chargate can decline to start a linter, no image for the runner's architecture, no
-    SARIF output, the linter disabled, and still exit `0`, so anything that linter would
-    have reported is missing from the count, and missing findings are what a clean repo
-    looks like too. The action forwards Chargate's `linters_skipped` output as
-    `--quality-scan-note`, and Brimyr states the shortfall next to the count in the
-    summary and the comment. It never blocks. See
-    [Quality findings](quality-findings.md#a-scan-that-completed-is-not-necessarily-a-full-one).
-
-!!! note "The pin has to carry the `quality` flavor"
-    `action.yml` pins `magmamoose/chargate@753df5673aa274e87596c0b88159dc4b0cce33d1`
-    (v2.11.71), which does, so `quality: 'true'` is usable. v1.9.0 of this action
-    pinned v2.11.25, which predates the flavor; on that pin the nested step fails and
-    Brimyr reports a broken scan (exit `2`, `quality_gate_result` `error`) rather than
-    a clean quality half. If you pin Brimyr below v1.9.1, leave `quality` off.
+The threshold speaks SARIF **levels**, not Chargate's severity bands, and the nested
+Chargate step can never set the exit code on its own. A scan that didn't complete is a tool
+error (exit `2`, `quality_gate_result` `error`), never a clean result. Why it works that
+way, and how to roll it out, is on [Quality findings](quality-findings.md). The pinned
+Chargate version and the minimum Brimyr version for `quality` are on
+[Versions and upgrades](versions.md).
 
 ## Runtime
 

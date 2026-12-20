@@ -4,15 +4,16 @@
      src/brimyr/runner.py, broker/app/broker.py
      -->
 
-Brimyr is one `brimyr` Python CLI (`src/brimyr/cli.py:main`) behind three GitHub
-surfaces, running two gates: **patch coverage** and **net-new quality findings**. The
-design splits cleanly into a **pure core** and a thin set of **side-effecting edges**.
+Brimyr is one `brimyr` Python CLI (`src/brimyr/cli.py:main`) behind two surfaces, the
+composite action and the pre-push hook, running two [gates](glossary.md#gate): **patch
+coverage** and **net-new quality findings**. The design splits
+cleanly into a **pure core** and a thin set of **side-effecting edges**.
 
 ## Module map
 
 ```text
 src/brimyr/
-  cli.py          # argparse dispatch: coverage | ci | local | lint | version
+  cli.py          # argparse dispatch: coverage | ci | local | lint | prove | version
   coverage/       # ★ THE PURE CORE: deterministic, no I/O, heavily tested
     diff.py       #   unified-diff text -> DiffIndex (changed files + added line ranges)
     model.py      #   CoverageReport / FileCoverage + CoverageBuilder (covered-wins merge)
@@ -36,6 +37,8 @@ src/brimyr/
   github_comment.py # marker-based upsert of the ONE PR comment (never raises)
   broker_client.py  # Actions OIDC -> Brimyr[bot] token (fails soft, falls back)
   local.py        # local base resolution for the pre-push check
+  prove.py        # fail before, pass after: a fix's tests on the head, then on the base
+  http.py         # stdlib opener that drops credentials on a cross-origin redirect
 ```
 
 ## The design rule
@@ -143,6 +146,13 @@ runbook live with the code, in
 A *broken* test run is a tool error (`2`), never "0% patch coverage". When both halves
 run in one `brimyr ci`, the process exits with the worse of the two codes on that same
 `0 < 1 < 2` scale: clean coverage never launders a blocking quality finding.
+
+## Where it sits in the suite
+
+Brimyr calls one sibling at run time (Chargate) and is consumed by the rest: every Magma
+Moose repository runs it as its `brimyr` check, and Nievah runs its CLI before it pushes.
+The full map is on [Integrations](integrations/index.md). Why it's built this way is on
+[Why Brimyr](why.md).
 
 ## Testing
 

@@ -25,7 +25,7 @@ a `_test.go` file belonging to the root module. These do not count:
   stops at a nested module, so its tests are not the root module's.
 
 A repo whose only module sits in a subdirectory is still found: see
-[projects in subdirectories](index.md#projects-in-subdirectories).
+[projects in subdirectories](ecosystems.md#projects-in-subdirectories).
 
 ## How a coverage profile becomes line coverage
 

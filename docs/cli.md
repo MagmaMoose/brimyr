@@ -2,10 +2,11 @@
 
 <!-- sources: src/brimyr/cli.py, src/brimyr/gate.py, src/brimyr/quality.py -->
 
-All three GitHub surfaces drive the same `brimyr` CLI. Exit codes: `0` pass · `1`
-patch coverage below threshold, or blocking net-new quality findings · `2` broken test
-run / setup / usage error, a quality input the gate could not evaluate, or a quality
-scan that did not complete. A run that does both halves exits with the worse of the two.
+Both surfaces, the composite action and the pre-push hook, drive the same `brimyr` CLI.
+Exit codes: `0` pass · `1` patch coverage below threshold, or blocking net-new quality
+findings · `2` broken test run / setup / usage error, a quality input the gate could not
+evaluate, or a quality scan that did not complete. A run that does both halves exits with
+the worse of the two.
 
 ```sh
 brimyr <coverage | ci | local | lint | prove | version> [options]
