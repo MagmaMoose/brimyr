@@ -88,8 +88,9 @@ All inputs and outputs →
 ## Where it sits
 
 **Brimyr** gates tests, coverage and code quality ·
-[Chargate](https://github.com/MagmaMoose/chargate) gates security · [Diatreme](https://github.com/MagmaMoose/diatreme) releases
-what passes · [Tremvok](https://github.com/MagmaMoose/tremvok) deploys and verifies
+[Chargate](https://github.com/MagmaMoose/chargate) gates security ·
+[Diatreme](https://github.com/MagmaMoose/diatreme) releases what passes ·
+[Tremvok](https://github.com/MagmaMoose/tremvok) deploys and verifies
 
 Brimyr and Chargate answer different questions about the same diff. Chargate classifies
 the findings; Brimyr decides whether the PR is adequately tested, and can fold Chargate's
