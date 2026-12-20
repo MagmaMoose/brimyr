@@ -3,7 +3,7 @@
 [![CI](https://github.com/MagmaMoose/brimyr/actions/workflows/ci.yml/badge.svg)](https://github.com/MagmaMoose/brimyr/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/MagmaMoose/brimyr?sort=semver&logo=github)](https://github.com/MagmaMoose/brimyr/releases)
 [![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Brimyr-2ea44f?logo=github)](https://github.com/marketplace/actions/brimyr)
-[![Docs](https://img.shields.io/badge/docs-brimyr-purple)](https://magmamoose.github.io/brimyr/)
+[![Docs](https://img.shields.io/badge/docs-brimyr-purple)](https://docs.magmamoose.com/brimyr/)
 [![License](https://img.shields.io/github/license/MagmaMoose/brimyr)](LICENSE)
 
 > **Quality assurance for a pull request: gate on the coverage of the lines it changed,
@@ -14,9 +14,10 @@ the test suite with coverage instrumentation on, and gates on the coverage of th
 rather than the whole codebase. No per-repo configuration, no server, no SaaS account,
 and no coverage report you have to produce first.
 
-**[Documentation](https://magmamoose.github.io/brimyr/)** ·
-[Setup](https://magmamoose.github.io/brimyr/setup/) ·
-[Action reference](https://magmamoose.github.io/brimyr/action/) ·
+**[Documentation](https://docs.magmamoose.com/brimyr/)** ·
+[Quickstart](https://docs.magmamoose.com/brimyr/quickstart/) ·
+[Setup](https://docs.magmamoose.com/brimyr/setup/) ·
+[Action reference](https://docs.magmamoose.com/brimyr/action/) ·
 [Marketplace](https://github.com/marketplace/actions/brimyr)
 
 ## Quickstart
@@ -58,7 +59,7 @@ jobs:
 > to running tests, and it is why the default workflow trigger is `pull_request` rather
 > than `pull_request_target`: the former gives a fork's code no access to your secrets.
 > Do not change that without reading
-> [Setup](https://magmamoose.github.io/brimyr/setup/).
+> [Setup](https://docs.magmamoose.com/brimyr/setup/).
 
 ## Most-used inputs
 
@@ -72,27 +73,28 @@ jobs:
 | `sonar_url` | — | Set to export the trend to SonarQube. |
 
 All inputs and outputs →
-**[Action reference](https://magmamoose.github.io/brimyr/action/)**
+**[Action reference](https://docs.magmamoose.com/brimyr/action/)**
 
 ## Documentation
 
 | | |
 | --- | --- |
-| [Setup and usage](https://magmamoose.github.io/brimyr/setup/) | Workflows, the pre-push hook, thresholds |
-| [Patch coverage](https://magmamoose.github.io/brimyr/patch-coverage/) · [Quality findings](https://magmamoose.github.io/brimyr/quality-findings/) | What counts as covered, and what counts as net-new |
-| [.NET](https://magmamoose.github.io/brimyr/dotnet/) · [Java / JVM](https://magmamoose.github.io/brimyr/java/) · [Go](https://magmamoose.github.io/brimyr/go/) · [Shell / bats](https://magmamoose.github.io/brimyr/shell/) | Per-ecosystem notes |
-| [Action reference](https://magmamoose.github.io/brimyr/action/) · [CLI reference](https://magmamoose.github.io/brimyr/cli/) | Every input, output and command |
-| [Architecture](https://magmamoose.github.io/brimyr/architecture/) · [Troubleshooting](https://magmamoose.github.io/brimyr/troubleshooting/) | How it works, and what to do when it doesn't |
+| [Setup and usage](https://docs.magmamoose.com/brimyr/setup/) | Workflows, the pre-push hook, thresholds |
+| [Patch coverage](https://docs.magmamoose.com/brimyr/patch-coverage/) · [Quality findings](https://docs.magmamoose.com/brimyr/quality-findings/) | What counts as covered, and what counts as net-new |
+| [.NET](https://docs.magmamoose.com/brimyr/dotnet/) · [Java / JVM](https://docs.magmamoose.com/brimyr/java/) · [Go](https://docs.magmamoose.com/brimyr/go/) · [Shell / bats](https://docs.magmamoose.com/brimyr/shell/) | Per-ecosystem notes |
+| [Action reference](https://docs.magmamoose.com/brimyr/action/) · [CLI reference](https://docs.magmamoose.com/brimyr/cli/) | Every input, output and command |
+| [Architecture](https://docs.magmamoose.com/brimyr/architecture/) · [Troubleshooting](https://docs.magmamoose.com/brimyr/troubleshooting/) | How it works, and what to do when it doesn't |
 
 ## Where it sits
 
-**Brimyr** gates tests and coverage · [Chargate](https://github.com/MagmaMoose/chargate)
-gates security and lint · [Diatreme](https://github.com/MagmaMoose/diatreme) releases
+**Brimyr** gates tests, coverage and code quality ·
+[Chargate](https://github.com/MagmaMoose/chargate) gates security · [Diatreme](https://github.com/MagmaMoose/diatreme) releases
 what passes · [Tremvok](https://github.com/MagmaMoose/tremvok) deploys and verifies
 
 Brimyr and Chargate answer different questions about the same diff. Chargate classifies
 the findings; Brimyr decides whether the PR is adequately tested, and can fold Chargate's
-verdict into its own.
+verdict into its own. How Brimyr connects to every Magma Moose tool:
+[Integrations](https://docs.magmamoose.com/brimyr/integrations/).
 
 ## Versioning
 

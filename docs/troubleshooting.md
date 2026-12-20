@@ -94,7 +94,7 @@ ancestor.
 ## `No test suite detected`: the run passed but nothing was gated
 
 Not an error. Auto-detection found no ecosystem marker, at the root or in a
-[project in a subdirectory](index.md#projects-in-subdirectories), so no tests ran and there
+[project in a subdirectory](ecosystems.md#projects-in-subdirectories), so no tests ran and there
 is nothing to gate: the job is green, `gate_result` is `skipped`, and the summary says so
 in place of the coverage table.
 
@@ -157,7 +157,7 @@ declined. The common ones:
 You can always take it over yourself: install the dependencies in an earlier step and
 set `provision: 'false'`, set `test_command` to something that works (which disables
 provisioning too), or skip the test run with `coverage_file`. The full table is in the
-[Action reference](action.md#dependency-provisioning).
+[Dependency provisioning](provisioning.md).
 
 ## `dependency install failed`
 

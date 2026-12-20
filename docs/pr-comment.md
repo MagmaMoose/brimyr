@@ -189,7 +189,7 @@ brimyr: PR comment updated as Brimyr[bot]
 
 on stderr (suppressed by `--quiet`) and the exit code is whatever the gate, or, when both
 halves ran, the worse of the two, decided. This is the same contract the
-[SonarQube step](setup.md#sonarqube)
+[SonarQube step](sonarqube.md)
 follows: a comment is a convenience, and a convenience must never be able to turn a
 green PR red.
 

@@ -10,18 +10,38 @@ edit_uri: edit/main/docs/
 
 nav:
   - Home: index.md
-  - Architecture: architecture.md
-  - Patch coverage: patch-coverage.md
-  - Quality findings: quality-findings.md
-  - Setup & usage: setup.md
-  - .NET solutions: dotnet.md
-  - Java / JVM: java.md
-  - Go: go.md
-  - Shell / bats: shell.md
-  - PR comment: pr-comment.md
-  - HTML report: html-report.md
-  - SonarQube: sonarqube.md
-  - Troubleshooting: troubleshooting.md
-  - Action reference: action.md
-  - CLI reference: cli.md
-
+  - Quickstart: quickstart.md
+  - Guides:
+      - Set up Brimyr: setup.md
+      - Quality findings: quality-findings.md
+      - PR comment: pr-comment.md
+      - SonarQube: sonarqube.md
+      - HTML report: html-report.md
+      - Troubleshooting: troubleshooting.md
+  - Ecosystems:
+      - Supported ecosystems: ecosystems.md
+      - Dependency provisioning: provisioning.md
+      - .NET solutions: dotnet.md
+      - Java / JVM: java.md
+      - Go: go.md
+      - Shell / bats: shell.md
+  - Reference:
+      - Action reference: action.md
+      - CLI reference: cli.md
+      - Patch coverage: patch-coverage.md
+      - Versions and upgrades: versions.md
+      - Glossary: glossary.md
+  - Explanation:
+      - Why Brimyr: why.md
+      - Architecture: architecture.md
+      - Security: security.md
+  - Integrations:
+      - Overview: integrations/index.md
+      - Chargate: integrations/chargate.md
+      - Caldrith: integrations/caldrith.md
+      - Diatreme: integrations/diatreme.md
+      - Tremvok: integrations/tremvok.md
+      - Nievah: integrations/nievah.md
+      - Ponvara: integrations/ponvara.md
+      - Draventis: integrations/draventis.md
+  - Contributing: contributing.md

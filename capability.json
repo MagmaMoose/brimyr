@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "repo": "brimyr",
+  "private": false,
+  "file_issues_at": "MagmaMoose/brimyr",
+  "action": {
+    "uses": "magmamoose/brimyr@v1.13.1",
+    "kind": "composite-action"
+  },
+  "capabilities": [
+    {
+      "id": "patch-coverage",
+      "summary": "Runs a pull request's tests with coverage on and fails the check when the coverage of the lines the pull request changed is below a threshold (80% by default); pre-existing uncovered code never blocks.",
+      "ecosystems": ["python", "javascript", "typescript", "dotnet", "java", "go", "shell"],
+      "inputs": [
+        "threshold",
+        "min_lines",
+        "mode",
+        "base_ref",
+        "head_ref",
+        "exclude",
+        "strip_prefix",
+        "ecosystem",
+        "test_command",
+        "provision",
+        "coverage_file",
+        "test_timeout",
+        "checkout",
+        "fetch_depth",
+        "emit_json_artifact",
+        "json_artifact_name"
+      ],
+      "excludes": [
+        "gating the coverage of the whole repository: only changed lines are gated, total coverage is reported and never blocks",
+        "gating on push, schedule or other non-pull-request events: those runs are baseline runs that report and never block",
+        "pull requests with fewer than min_lines (default 20) changed executable lines: the figure is reported but the threshold is not applied",
+        "Gradle builds without a test_command and coverage_file: only Maven is run automatically for Java",
+        "Java and .NET projects in subdirectories: only Python, JavaScript / TypeScript and Go projects are searched for below the root",
+        "shell (bats) coverage without kcov on the runner: the tests run but nothing is measured, and the run is skipped rather than gated",
+        "languages other than Python, JavaScript / TypeScript, .NET, Java, Go and shell, such as Rust, Ruby, PHP or Swift, unless you supply a test_command and a coverage_file in lcov, Cobertura, JaCoCo or Go profile format",
+        "a shallow clone: the merge base is required, so fetch_depth must stay 0"
+      ],
+      "doc": "docs/patch-coverage.md"
+    },
+    {
+      "id": "net-new-quality-gate",
+      "summary": "Runs Chargate's quality linters (MegaLinter) as a nested step and reports, or with quality_fail_on blocks on, the linter findings a pull request introduced, in the same summary and comment as coverage.",
+      "ecosystems": ["python", "javascript", "typescript", "java", "go"],
+      "inputs": ["quality", "quality_fail_on", "quality_linters", "quality_json_artifact_name"],
+      "excludes": [
+        "security findings: those are Chargate's gate, use magmamoose/chargate directly",
+        "blocking by default: quality_fail_on defaults to none, so it reports only until you name a SARIF level",
+        "thresholds by severity band (critical, high): the threshold is a SARIF level (note, warning, error, any)",
+        "runners without Docker",
+        "linters that emit no SARIF: they are skipped by name and their findings are not counted",
+        "uploading findings to GitHub code scanning or DefectDojo: quality findings stay in the job summary, the PR comment and the JSON artifact"
+      ],
+      "doc": "docs/quality-findings.md"
+    },
+    {
+      "id": "pr-coverage-comment",
+      "summary": "Posts one consolidated comment on the pull request with the coverage verdict and uncovered changed lines (and the quality verdict when on), updated in place on every push, optionally authored by Brimyr[bot].",
+      "inputs": ["pr_comment", "github_token", "token_broker_url"],
+      "excludes": [
+        "inline review comments on individual lines: it posts one summary comment",
+        "pull requests from forks, whose job token is read-only: the comment is skipped and the gate still works",
+        "failing the check: a comment that cannot be posted is logged and never changes the verdict",
+        "jobs without pull-requests: write"
+      ],
+      "doc": "docs/pr-comment.md"
+    },
+    {
+      "id": "fail-before-pass-after",
+      "summary": "brimyr prove: runs a fix's new and changed tests on the head (they must pass) and with the rest of the change taken back to the merge base (they must fail), proving the tests catch the bug.",
+      "excludes": [
+        "use from the composite action: it is a CLI subcommand only (brimyr prove), with no action input",
+        "features and refactors: a feature's tests usually fail on the base because the feature is missing, and a refactor's should pass on both",
+        "test suites that need longer than the --timeout budget (1800 seconds across both runs by default)",
+        "a working tree that does not hold the head commit"
+      ],
+      "doc": "docs/cli.md"
+    },
+    {
+      "id": "coverage-trend-sonarqube",
+      "summary": "Runs a non-blocking SonarQube analysis that ingests the coverage files the run produced, for the long-run trend, with dotnet-sonarscanner for .NET and the SonarScanner CLI for the rest.",
+      "inputs": [
+        "sonar_url",
+        "sonar_token",
+        "sonar_project_key",
+        "sonar_organization",
+        "sonar_sources",
+        "sonar_args",
+        "sonar_scanner_version"
+      ],
+      "excludes": [
+        "gating: a Sonar failure becomes a warning and never fails the check",
+        "Java analysis without -Dsonar.java.binaries in sonar_args: the analysis is skipped with a warning",
+        "pull-request decoration on SonarQube Community Build, which cannot analyse pull requests"
+      ],
+      "doc": "docs/sonarqube.md"
+    },
+    {
+      "id": "html-coverage-report",
+      "summary": "Renders the run's coverage reports into a browsable HTML report with ReportGenerator and uploads it as a build artifact.",
+      "inputs": ["html_report", "html_artifact_name"],
+      "excludes": [
+        "a hosted URL: the report is a downloadable artifact only",
+        "runners without the .NET runtime, which ReportGenerator needs"
+      ],
+      "doc": "docs/html-report.md"
+    },
+    {
+      "id": "pre-push-coverage-check",
+      "summary": "A pre-commit hook (id brimyr) that runs the same patch-coverage gate locally at pre-push, against the default branch.",
+      "excludes": [
+        "pre-commit stage: it runs at pre-push only, because it runs the whole test suite",
+        "the quality half: the hook gates patch coverage only"
+      ],
+      "doc": "docs/setup.md"
+    }
+  ]
+}
