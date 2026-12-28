@@ -623,7 +623,7 @@ runs:
       id: quality
       if: ${{ inputs.quality == 'true' }}
       continue-on-error: true
-      uses: magmamoose/chargate@21a876f1911604ec9b7515c2e4385a0344662bb0 # v2.11.73
+      uses: magmamoose/chargate@cf36017321c40bbbed0bb954d18e3cf03a358d52 # v2.11.74
       with:
         checkout: 'false'
         setup_python: 'false'
