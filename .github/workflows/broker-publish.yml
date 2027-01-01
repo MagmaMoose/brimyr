@@ -176,7 +176,7 @@ jobs:
         # with a `sub` the trust policy does not match — that is the check working, not a
         # broken workflow. eu-west-1 because the bucket, the role and the broker are all
         # in eu-west-1 in account 202518311296.
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ env.ROLE_ARN }}
           aws-region: eu-west-1
